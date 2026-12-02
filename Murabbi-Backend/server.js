@@ -195,8 +195,14 @@ const shutdown = (signal) => {
   setTimeout(() => process.exit(1), 10000).unref();
 };
 
-process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("unhandledRejection", (reason) => logger.error("unhandled promise rejection", { error: reason }));
 
-startServer();
+// `node server.js` starts the full server. Serverless hosts (see api/index.js)
+// import the app instead and handle one request at a time.
+if (require.main === module) {
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  startServer();
+}
+
+module.exports = { app };
