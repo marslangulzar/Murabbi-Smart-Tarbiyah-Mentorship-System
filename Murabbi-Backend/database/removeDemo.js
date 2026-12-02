@@ -24,6 +24,23 @@ async function removeDemoAccounts() {
       return;
     }
 
+    const ids = demo.map((user) => user._id);
+
+    // Programs and events created by demo staff, with everyone's sign-ups for them.
+    const CommunityProgram = require("../models/CommunityProgram");
+    const Event = require("../models/Event");
+    const VolunteerRegistration = require("../models/VolunteerRegistration");
+    const Participation = require("../models/Participation");
+    const demoEvents = await Event.find({ createdBy: { $in: ids } }).select("_id");
+    const eventIds = demoEvents.map((event) => event._id);
+    await VolunteerRegistration.deleteMany({ event: { $in: eventIds } });
+    await Participation.deleteMany({ event: { $in: eventIds } });
+    await Event.deleteMany({ _id: { $in: eventIds } });
+    const programs = await CommunityProgram.deleteMany({ createdBy: { $in: ids } });
+    if (eventIds.length || programs.deletedCount) {
+      console.log(`  removed  ${programs.deletedCount} demo program(s) and ${eventIds.length} event(s)`);
+    }
+
     for (const user of demo) {
       await removeUserAndLinkedRecords(user._id);
       console.log(`  removed  ${user.email} (${user.role})`);
@@ -31,7 +48,6 @@ async function removeDemoAccounts() {
 
     const ChatMessage = require("../models/ChatMessage");
     const RiskSignal = require("../models/RiskSignal");
-    const ids = demo.map((user) => user._id);
     await ChatMessage.deleteMany({ user: { $in: ids } });
     await RiskSignal.deleteMany({ student: { $in: ids } });
 
